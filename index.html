@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TradeVault — Jurnal Trading M-Banking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#070b14', 900: '#0b1120', 800: '#131c31', 700: '#1c2942' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070b14;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(25, 36, 61, 0.85), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+    .bank-card-gradient {
+      background: linear-gradient(135deg, #13223f 0%, #0f172a 55%, #0c2432 100%);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: 0 18px 35px -12px rgba(2, 132, 199, 0.22);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-navy-950 text-slate-100 flex justify-center">
+  <!-- Mobile App Shell -->
+  <div class="w-full max-w-[440px] min-h-screen bg-navy-900 relative flex flex-col border-x border-white/5 shadow-2xl pb-24">
+
+    <!-- Top Bar -->
+    <header class="px-5 pt-5 pb-3 flex items-center justify-between sticky top-0 z-30 bg-navy-900/90 backdrop-blur-md border-b border-white/5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center font-bold text-sm text-white shadow-md">
+          TV
+        </div>
+        <div>
+          <p class="text-xs text-slate-400">Selamat datang,</p>
+          <h1 id="headerTraderName" class="text-sm font-bold text-white leading-tight">Trader</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="syncStatusBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-slate-800/90 border border-white/10 text-slate-300 hover:bg-slate-700 transition">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="syncLabel">Lokal</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="flex-1 px-4 pt-4 space-y-5 overflow-y-auto no-scrollbar">
+
+      <!-- VIEW 1: BERANDA -->
+      <section id="view-home" class="space-y-5">
+        <!-- M-Banking Equity Card -->
+        <div class="bank-card-gradient rounded-2xl p-5 relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-sky-500/10 blur-2xl pointer-events-none"></div>
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium text-slate-300">Total Ekuitas</span>
+              <button id="toggleHideBalance" type="button" aria-label="Sembunyikan saldo" class="text-slate-400 hover:text-white transition p-1">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <span id="growthBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
+              +0.0%
+            </span>
+          </div>
+
+          <div id="equityDisplay" class="text-3xl font-extrabold tracking-tight text-white mt-1 mb-3">
+            $0.00
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/10 text-xs">
+            <div>
+              <p class="text-slate-400 text-[11px]">Net P&amp;L</p>
+              <p id="netProfitDisplay" class="font-semibold text-emerald-400 mt-0.5">+$0.00</p>
+            </div>
+            <div>
+              <p class="text-slate-400 text-[11px]">Win Rate</p>
+              <p id="winRateDisplay" class="font-semibold text-white mt-0.5">0%</p>
+            </div>
+            <div>
+              <p class="text-slate-400 text-[11px]">Total Pips</p>
+              <p id="totalPipsDisplay" class="font-semibold text-sky-400 mt-0.5">0 pips</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Quick Action Buttons (M-Banking Style) -->
+        <div class="grid grid-cols-4 gap-2.5">
+          <button id="quickAddBtn" type="button" class="glass-card rounded-2xl py-3 px-1 flex flex-col items-center gap-1.5 hover:border-emerald-500/40 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="plus-circle" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[11px] font-medium text-slate-200">Catat Trade</span>
+          </button>
+          <button id="quickAnalyticsBtn" type="button" class="glass-card rounded-2xl py-3 px-1 flex flex-col items-center gap-1.5 hover:border-sky-500/40 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+              <i data-lucide="pie-chart" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[11px] font-medium text-slate-200">Analitik</span>
+          </button>
+          <button id="quickCalendarBtn" type="button" class="glass-card rounded-2xl py-3 px-1 flex flex-col items-center gap-1.5 hover:border-violet-500/40 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center">
+              <i data-lucide="calendar-days" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[11px] font-medium text-slate-200">Kalender</span>
+          </button>
+          <button id="quickSyncBtn" type="button" class="glass-card rounded-2xl py-3 px-1 flex flex-col items-center gap-1.5 hover:border-amber-500/40 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <i data-lucide="github" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[11px] font-medium text-slate-200">Sync Repo</span>
+          </button>
+        </div>
+
+        <!-- Ringkasan Hari Ini -->
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ringkasan Hari Ini</h2>
+              <p id="todayDateLabel" class="text-xs text-slate-300 mt-0.5">-</p>
+            </div>
+            <span id="todayEntryCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/20">
+              0 Entry
+            </span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center bg-navy-950/60 rounded-xl p-2.5 border border-white/5">
+            <div>
+              <p class="text-[10px] text-slate-400">TP</p>
+              <p id="todayTpCount" class="text-sm font-bold text-emerald-400">0</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-slate-400">SL</p>
+              <p id="todaySlCount" class="text-sm font-bold text-rose-400">0</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-slate-400">BEP</p>
+              <p id="todayBepCount" class="text-sm font-bold text-amber-400">0</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-slate-400">Total Pips</p>
+              <p id="todayPipsTotal" class="text-sm font-bold text-sky-400">0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mutasi Trading Terbaru -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Mutasi Trading Terbaru</h2>
+            <button id="seeAllMutasiBtn" type="button" class="text-xs font-medium text-sky-400 hover:text-sky-300">
+              Lihat Semua
+            </button>
+          </div>
+          <div id="recentTradesList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: MUTASI & KALENDER -->
+      <section id="view-mutasi" class="hidden space-y-4">
+        <!-- Month Selector & Calendar -->
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Kalender Mutasi Harian</h2>
+            <div class="flex items-center gap-1.5">
+              <button id="prevMonthBtn" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <span id="calendarMonthLabel" class="text-xs font-semibold text-white min-w-[96px] text-center">Des 2026</span>
+              <button id="nextMonthBtn" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-slate-400">
+            <div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div><div>Min</div>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+
+          <div id="selectedDateFilterBar" class="hidden items-center justify-between bg-sky-500/10 border border-sky-500/20 rounded-xl px-3 py-2 text-xs">
+            <span id="selectedDateFilterText" class="text-sky-300 font-medium">Filter: -</span>
+            <button id="clearDateFilterBtn" type="button" class="text-slate-300 hover:text-white font-semibold">Reset</button>
+          </div>
+        </div>
+
+        <!-- Status Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button data-status-filter="ALL" class="status-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sky-500 text-white">Semua</button>
+          <button data-status-filter="TP" class="status-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">TP</button>
+          <button data-status-filter="SL" class="status-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">SL</button>
+          <button data-status-filter="BEP" class="status-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">BEP</button>
+        </div>
+
+        <!-- Full Grouped Mutasi List -->
+        <div id="allTradesList" class="space-y-4"></div>
+      </section>
+
+      <!-- VIEW 3: GRAFIK & ANALITIK -->
+      <section id="view-grafik" class="hidden space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="glass-card rounded-2xl p-3.5">
+            <p class="text-[11px] text-slate-400">Total Entry</p>
+            <p id="statTotalEntries" class="text-xl font-bold text-white mt-0.5">0</p>
+            <p id="statOutcomeRatio" class="text-[11px] text-slate-300 mt-1">0 TP • 0 SL • 0 BEP</p>
+          </div>
+          <div class="glass-card rounded-2xl p-3.5">
+            <p class="text-[11px] text-slate-400">Rata-rata Pips / Entry</p>
+            <p id="statAvgPips" class="text-xl font-bold text-sky-400 mt-0.5">0.0</p>
+            <p id="statProfitFactor" class="text-[11px] text-slate-300 mt-1">Profit Factor: -</p>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-white">Kurva Pertumbuhan Ekuitas</h2>
+            <span class="text-[11px] text-slate-400">Kumulatif ($)</span>
+          </div>
+          <div class="relative h-60">
+            <canvas id="equityChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">Performa per Pair</h2>
+          <div id="pairBreakdownList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: PENGATURAN & GITHUB REPO -->
+      <section id="view-settings" class="hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="wallet" class="w-4 h-4 text-sky-400"></i>
+            Profil &amp; Modal Akun
+          </h2>
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Nama Trader</label>
+              <input id="settingTraderName" type="text" placeholder="Trader" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Modal Awal ($)</label>
+              <input id="settingInitialBalance" type="number" step="0.01" placeholder="1000" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <button id="saveProfileBtn" type="button" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm transition">
+              Simpan Profil
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="github" class="w-4 h-4 text-emerald-400"></i>
+            Sinkronisasi Repo Private GitHub
+          </h2>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Data jurnal (<code class="text-sky-300">trades.json</code>) disimpan langsung ke repo private GitHub kamu. Token hanya tersimpan di browser HP ini.
+          </p>
+          <div class="space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Username GitHub</label>
+                <input id="ghOwner" type="text" placeholder="username" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Nama Repo Private</label>
+                <input id="ghRepo" type="text" placeholder="jurnal-trading-data" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Path File JSON</label>
+                <input id="ghPath" type="text" value="data/trades.json" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Branch</label>
+                <input id="ghBranch" type="text" value="main" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Personal Access Token (PAT - Contents Read/Write)</label>
+              <input id="ghToken" type="password" placeholder="github_pat_..." class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="ghPullBtn" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                <i data-lucide="download-cloud" class="w-4 h-4 text-sky-400"></i>
+                Tarik dari GitHub
+              </button>
+              <button id="ghPushBtn" type="button" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                Simpan &amp; Push
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 space-y-2.5">
+          <h2 class="text-sm font-bold text-white">Backup Manual &amp; Demo</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportJsonBtn" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-white/10">
+              Export JSON
+            </button>
+            <label class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-white/10 text-center cursor-pointer">
+              Import JSON
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+          <button id="resetDemoBtn" type="button" class="w-full py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium border border-rose-500/20">
+            Muat Ulang Data Contoh
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 w-full max-w-[440px] bg-navy-950/95 backdrop-blur-lg border-t border-white/10 px-4 py-2 flex items-center justify-around z-40">
+      <button data-tab="home" class="nav-btn flex flex-col items-center gap-1 text-sky-400">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Beranda</span>
+      </button>
+      <button data-tab="mutasi" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+        <i data-lucide="list-ordered" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">Mutasi</span>
+      </button>
+      <button id="navCenterAddBtn" type="button" aria-label="Catat Trade Baru" class="-mt-6 w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 to-emerald-500 text-white shadow-lg shadow-sky-500/30 flex items-center justify-center active:scale-95 transition">
+        <i data-lucide="plus" class="w-6 h-6"></i>
+      </button>
+      <button data-tab="grafik" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+        <i data-lucide="candlestick-chart" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">Grafik</span>
+      </button>
+      <button data-tab="settings" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">Pengaturan</span>
+      </button>
+    </nav>
+
+    <!-- Modal: Catat / Edit Trade -->
+    <div id="tradeModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-[440px] bg-navy-900 border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h3 id="modalTitle" class="text-base font-bold text-white">Catat Entry Baru</h3>
+          <button id="closeModalBtn" type="button" class="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="tradeForm" class="space-y-3">
+          <input type="hidden" id="editTradeId" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Tanggal</label>
+              <input id="inputDate" type="date" required class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Jam (WIB)</label>
+              <input id="inputTime" type="time" required class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Pair</label>
+              <input id="inputPair" list="pairPresets" type="text" required placeholder="XAUUSD" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white uppercase" />
+              <datalist id="pairPresets">
+                <option value="XAUUSD"></option>
+                <option value="BTCUSD"></option>
+                <option value="EURUSD"></option>
+                <option value="GBPUSD"></option>
+                <option value="USDJPY"></option>
+              </datalist>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Arah</label>
+              <select id="inputDirection" class="w-full bg-navy-950 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white">
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Lot</label>
+              <input id="inputLot" type="number" step="0.01" min="0.01" value="0.10" required class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+
+          <!-- Status TP / SL / BEP -->
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Hasil Entry</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-outcome="TP" class="outcome-btn py-2 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-500/20 text-emerald-300">TP</button>
+              <button type="button" data-outcome="SL" class="outcome-btn py-2 rounded-xl text-xs font-bold border border-white/10 bg-navy-950 text-slate-400">SL</button>
+              <button type="button" data-outcome="BEP" class="outcome-btn py-2 rounded-xl text-xs font-bold border border-white/10 bg-navy-950 text-slate-400">BEP</button>
+            </div>
+            <input type="hidden" id="inputOutcome" value="TP" />
+          </div>
+
+          <!-- Kalkulator Pips Opsional -->
+          <div class="bg-navy-950/80 border border-white/10 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-medium text-slate-300">Harga Entry &amp; Close (Opsional, hitung pips otomatis)</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="inputEntryPrice" type="number" step="any" placeholder="Entry (misal 2650.5)" class="w-full bg-navy-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+              <input id="inputClosePrice" type="number" step="any" placeholder="Close (misal 2655.0)" class="w-full bg-navy-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Jumlah Pips</label>
+              <input id="inputPips" type="number" step="0.1" required placeholder="45" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Profit / Loss ($)</label>
+              <input id="inputPnl" type="number" step="0.01" required placeholder="45.00" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Catatan / Setup</label>
+            <input id="inputNotes" type="text" placeholder="Misal: Breakout M15 + Konfirmasi Candle" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+
+          <div class="flex gap-2 pt-2">
+            <button id="deleteTradeBtn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold">
+              Hapus
+            </button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 text-white font-bold text-sm shadow-lg">
+              Simpan Entry
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-800 border border-white/15 text-xs font-medium text-white shadow-xl"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'tradevault_data_v1';
+    const GH_CONFIG_KEY = 'tradevault_gh_v1';
+
+    const DEMO_DATA = {
+      profile: { traderName: 'Trader', initialBalance: 5000 },
+      trades: [
+        { id: 't1', date: '2026-12-12', time: '09:15', pair: 'XAUUSD', direction: 'BUY', lot: 0.10, outcome: 'TP', pips: 45.0, pnl: 45.00, notes: 'Sweep low Asia + engulfing M15' },
+        { id: 't2', date: '2026-12-12', time: '14:30', pair: 'BTCUSD', direction: 'SELL', lot: 0.05, outcome: 'SL', pips: -22.0, pnl: -18.50, notes: 'Kena news spike' },
+        { id: 't3', date: '2026-12-12', time: '19:45', pair: 'XAUUSD', direction: 'BUY', lot: 0.10, outcome: 'TP', pips: 62.0, pnl: 62.00, notes: 'Re-entry demand NY session' },
+        { id: 't4', date: '2026-12-11', time: '10:20', pair: 'EURUSD', direction: 'SELL', lot: 0.20, outcome: 'BEP', pips: 0.0, pnl: 0.00, notes: 'Geser SL+1 sebelum FOMC' },
+        { id: 't5', date: '2026-12-11', time: '15:10', pair: 'XAUUSD', direction: 'SELL', lot: 0.10, outcome: 'TP', pips: 54.0, pnl: 54.00, notes: 'Supply H1 rejection' },
+        { id: 't6', date: '2026-12-09', time: '20:05', pair: 'BTCUSD', direction: 'BUY', lot: 0.05, outcome: 'TP', pips: 120.0, pnl: 95.00, notes: 'Breakout struktur H4' },
+        { id: 't7', date: '2026-12-08', time: '13:40', pair: 'GBPUSD', direction: 'BUY', lot: 0.15, outcome: 'SL', pips: -18.0, pnl: -27.00, notes: 'False break London open' }
+      ]
+    };
+
+    let state = {
+      profile: { traderName: 'Trader', initialBalance: 5000 },
+      trades: [],
+      hideBalance: false,
+      activeTab: 'home',
+      statusFilter: 'ALL',
+      selectedDate: null,
+      calYear: 2026,
+      calMonth: 11 // 0-indexed: 11 = Desember
+    };
+
+    let equityChartInstance = null;
+
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSave(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function formatMoney(num, signed = false) {
+      const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (signed) {
+        if (num > 0) return `+$${abs}`;
+        if (num < 0) return `-$${abs}`;
+        return `$0.00`;
+      }
+      return `$${abs}`;
+    }
+
+    function formatPips(pips) {
+      const val = Number(pips) || 0;
+      const sign = val > 0 ? '+' : '';
+      return `${sign}${val.toFixed(1)} pips`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateIndo(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${d} ${months[m - 1]} ${y}`;
+    }
+
+    function saveState() {
+      safeSave(STORAGE_KEY, { profile: state.profile, trades: state.trades });
+    }
+
+    function initData() {
+      const saved = safeLoad(STORAGE_KEY, null);
+      if (saved && Array.isArray(saved.trades)) {
+        state.profile = saved.profile || DEMO_DATA.profile;
+        state.trades = saved.trades;
+      } else {
+        state.profile = JSON.parse(JSON.stringify(DEMO_DATA.profile));
+        state.trades = JSON.parse(JSON.stringify(DEMO_DATA.trades));
+        saveState();
+      }
+      loadGhSettingsUI();
+      updateSyncBadge();
+    }
+
+    function getGhConfig() {
+      return safeLoad(GH_CONFIG_KEY, { owner: '', repo: '', path: 'data/trades.json', branch: 'main', token: '' });
+    }
+
+    function loadGhSettingsUI() {
+      const cfg = getGhConfig();
+      document.getElementById('ghOwner').value = cfg.owner || '';
+      document.getElementById('ghRepo').value = cfg.repo || '';
+      document.getElementById('ghPath').value = cfg.path || 'data/trades.json';
+      document.getElementById('ghBranch').value = cfg.branch || 'main';
+      document.getElementById('ghToken').value = cfg.token || '';
+      document.getElementById('settingTraderName').value = state.profile.traderName || 'Trader';
+      document.getElementById('settingInitialBalance').value = state.profile.initialBalance || 5000;
+    }
+
+    function updateSyncBadge(status = null) {
+      const cfg = getGhConfig();
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      if (status === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+        label.textContent = 'Syncing...';
+        return;
+      }
+      if (cfg.owner && cfg.repo && cfg.token) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        label.textContent = 'GitHub Aktif';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'Lokal';
+      }
+    }
+
+    async function pushToGitHub(silent = false) {
+      const cfg = getGhConfig();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        if (!silent) showToast('Isi pengaturan repo private GitHub dulu');
+        return;
+      }
+      updateSyncBadge('syncing');
+      const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+      const headers = {
+        'Authorization': `Bearer ${cfg.token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+      try {
+        let sha = null;
+        const getRes = await fetch(`${url}?ref=${encodeURIComponent(cfg.branch || 'main')}`, { headers });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        }
+        const payloadObj = { profile: state.profile, trades: state.trades, updatedAt: new Date().toISOString() };
+        const jsonStr = JSON.stringify(payloadObj, null, 2);
+        const contentB64 = btoa(unescape(encodeURIComponent(jsonStr)));
+        const body = {
+          message: `Update jurnal trading (${new Date().toLocaleString('id-ID')})`,
+          content: contentB64,
+          branch: cfg.branch || 'main'
+        };
+        if (sha) body.sha = sha;
+        const putRes = await fetch(url, { method: 'PUT', headers, body: JSON.stringify(body) });
+        if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
+        updateSyncBadge();
+        showToast('Tersimpan ke repo private GitHub!');
+      } catch (err) {
+        updateSyncBadge();
+        showToast(`Gagal sync GitHub: ${err.message}`);
+      }
+    }
+
+    async function pullFromGitHub() {
+      const cfg = getGhConfig();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        showToast('Lengkapi Username, Repo, & Token dulu');
+        return;
+      }
+      updateSyncBadge('syncing');
+      const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${encodeURIComponent(cfg.branch || 'main')}`;
+      try {
+        const res = await fetch(url, {
+          headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ''))));
+        const parsed = JSON.parse(decoded);
+        if (Array.isArray(parsed.trades)) {
+          state.trades = parsed.trades;
+          if (parsed.profile) state.profile = parsed.profile;
+          saveState();
+          loadGhSettingsUI();
+          renderAll();
+          showToast('Data berhasil ditarik dari GitHub!');
+        } else {
+          throw new Error('Format JSON tidak valid');
+        }
+      } catch (err) {
+        showToast(`Gagal tarik data: ${err.message}`);
+      } finally {
+        updateSyncBadge();
+      }
+    }
+
+    function renderTradeCard(t) {
+      const outcomeStyles = {
+        TP: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+        SL: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+        BEP: 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+      };
+      const pnlColor = t.pnl > 0 ? 'text-emerald-400' : t.pnl < 0 ? 'text-rose-400' : 'text-amber-300';
+      const pairShort = t.pair.slice(0, 3);
+      const dirColor = t.direction === 'BUY' ? 'text-emerald-400' : 'text-rose-400';
+
+      return `
+        <div data-trade-id="${t.id}" class="trade-item glass-card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer hover:border-sky-500/30 active:scale-[0.99] transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center font-bold text-xs text-sky-300 shrink-0">
+              ${pairShort}
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold text-white">${t.pair}</span>
+                <span class="text-[10px] font-bold ${dirColor}">${t.direction}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${outcomeStyles[t.outcome]}">${t.outcome}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 truncate mt-0.5">
+                ${t.time} WIB • ${Number(t.lot).toFixed(2)} Lot${t.notes ? ' • ' + t.notes : ''}
+              </p>
+            </div>
+          </div>
+          <div class="text-right shrink-0 ml-2">
+            <p class="text-sm font-bold ${pnlColor}">${state.hideBalance ? '••••' : formatMoney(t.pnl, true)}</p>
+            <p class="text-[11px] font-medium text-slate-400">${formatPips(t.pips)}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      document.getElementById('headerTraderName').textContent = state.profile.traderName || 'Trader';
+
+      const totalPnl = state.trades.reduce((s, t) => s + Number(t.pnl), 0);
+      const totalPips = state.trades.reduce((s, t) => s + Number(t.pips), 0);
+      const initial = Number(state.profile.initialBalance) || 0;
+      const equity = initial + totalPnl;
+      const growthPct = initial > 0 ? (totalPnl / initial) * 100 : 0;
+
+      const tpCount = state.trades.filter(t => t.outcome === 'TP').length;
+      const slCount = state.trades.filter(t => t.outcome === 'SL').length;
+      const denom = tpCount + slCount;
+      const winRate = denom > 0 ? (tpCount / denom) * 100 : 0;
+
+      document.getElementById('equityDisplay').textContent = state.hideBalance ? '••••••••' : formatMoney(equity);
+      const netEl = document.getElementById('netProfitDisplay');
+      netEl.textContent = state.hideBalance ? '••••' : formatMoney(totalPnl, true);
+      netEl.className = `font-semibold mt-0.5 ${totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('winRateDisplay').textContent = `${winRate.toFixed(1)}%`;
+      document.getElementById('totalPipsDisplay').textContent = formatPips(totalPips);
+
+      const badge = document.getElementById('growthBadge');
+      badge.textContent = `${growthPct >= 0 ? '+' : ''}${growthPct.toFixed(1)}%`;
+      badge.className = growthPct >= 0
+        ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+        : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/20';
+
+      // Ringkasan Hari Ini (atau tanggal terbaru jika hari ini belum ada)
+      const todayISO = getTodayISO();
+      const todayTrades = state.trades.filter(t => t.date === todayISO);
+      document.getElementById('todayDateLabel').textContent = formatDateIndo(todayISO);
+      document.getElementById('todayEntryCountBadge').textContent = `${todayTrades.length} Entry`;
+      document.getElementById('todayTpCount').textContent = todayTrades.filter(t => t.outcome === 'TP').length;
+      document.getElementById('todaySlCount').textContent = todayTrades.filter(t => t.outcome === 'SL').length;
+      document.getElementById('todayBepCount').textContent = todayTrades.filter(t => t.outcome === 'BEP').length;
+      const todayPips = todayTrades.reduce((s, t) => s + Number(t.pips), 0);
+      const todayPipsEl = document.getElementById('todayPipsTotal');
+      todayPipsEl.textContent = `${todayPips > 0 ? '+' : ''}${todayPips.toFixed(1)}`;
+      todayPipsEl.className = `text-sm font-bold ${todayPips > 0 ? 'text-emerald-400' : todayPips < 0 ? 'text-rose-400' : 'text-sky-400'}`;
+
+      const sorted = [...state.trades].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+      const recentContainer = document.getElementById('recentTradesList');
+      recentContainer.innerHTML = sorted.slice(0, 5).map(renderTradeCard).join('') || '<p class="text-xs text-slate-500 text-center py-6">Belum ada catatan entry.</p>';
+    }
+
+    function renderCalendar() {
+      const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      document.getElementById('calendarMonthLabel').textContent = `${months[state.calMonth]} ${state.calYear}`;
+
+      const firstDay = new Date(state.calYear, state.calMonth, 1);
+      const lastDay = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+      let startOffset = firstDay.getDay() - 1;
+      if (startOffset < 0) startOffset = 6;
+
+      // Aggregate trades by date
+      const byDate = {};
+      state.trades.forEach(t => {
+        if (!byDate[t.date]) byDate[t.date] = { count: 0, pnl: 0 };
+        byDate[t.date].count += 1;
+        byDate[t.date].pnl += Number(t.pnl);
+      });
+
+      let html = '';
+      for (let i = 0; i < startOffset; i++) {
+        html += `<div class="h-12 rounded-xl bg-navy-950/30"></div>`;
+      }
+      for (let d = 1; d <= lastDay; d++) {
+        const iso = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const info = byDate[iso];
+        const isSelected = state.selectedDate === iso;
+        let cellStyle = 'bg-navy-950/60 border-white/5 text-slate-400';
+        let subText = '';
+        if (info) {
+          if (info.pnl > 0) {
+            cellStyle = 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300';
+          } else if (info.pnl < 0) {
+            cellStyle = 'bg-rose-500/15 border-rose-500/30 text-rose-300';
+          } else {
+            cellStyle = 'bg-amber-500/15 border-amber-500/30 text-amber-300';
+          }
+          subText = `<span class="text-[9px] font-bold leading-none">${info.count}x</span>`;
+        }
+        const ring = isSelected ? 'ring-2 ring-sky-400' : '';
+        html += `
+          <button type="button" data-cal-date="${iso}" class="cal-day-btn h-12 rounded-xl border ${cellStyle} ${ring} flex flex-col items-center justify-center gap-0.5 hover:border-sky-400/50 transition">
+            <span class="text-[11px] font-semibold leading-none">${d}</span>
+            ${subText}
+          </button>
+        `;
+      }
+      document.getElementById('calendarGrid').innerHTML = html;
+
+      const filterBar = document.getElementById('selectedDateFilterBar');
+      if (state.selectedDate) {
+        filterBar.classList.remove('hidden');
+        filterBar.classList.add('flex');
+        document.getElementById('selectedDateFilterText').textContent = `Menampilkan tanggal: ${formatDateIndo(state.selectedDate)}`;
+      } else {
+        filterBar.classList.add('hidden');
+        filterBar.classList.remove('flex');
+      }
+    }
+
+    function renderMutasiList() {
+      let filtered = [...state.trades];
+      if (state.selectedDate) filtered = filtered.filter(t => t.date === state.selectedDate);
+      if (state.statusFilter !== 'ALL') filtered = filtered.filter(t => t.outcome === state.statusFilter);
+      filtered.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+      const groups = {};
+      filtered.forEach(t => {
+        if (!groups[t.date]) groups[t.date] = [];
+        groups[t.date].push(t);
+      });
+
+      const container = document.getElementById('allTradesList');
+      const dates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+      if (!dates.length) {
+        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">Tidak ada mutasi yang cocok dengan filter.</p>';
+        return;
+      }
+
+      container.innerHTML = dates.map(date => {
+        const items = groups[date];
+        const tp = items.filter(x => x.outcome === 'TP').length;
+        const sl = items.filter(x => x.outcome === 'SL').length;
+        const bep = items.filter(x => x.outcome === 'BEP').length;
+        const sumPips = items.reduce((s, x) => s + Number(x.pips), 0);
+        const sumPnl = items.reduce((s, x) => s + Number(x.pnl), 0);
+
+        return `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between px-1">
+              <div>
+                <p class="text-xs font-bold text-slate-200">${formatDateIndo(date)}</p>
+                <p class="text-[10px] text-slate-400">${items.length} Entry • ${tp} TP • ${sl} SL • ${bep} BEP • ${formatPips(sumPips)}</p>
+              </div>
+              <span class="text-xs font-bold ${sumPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                ${state.hideBalance ? '••••' : formatMoney(sumPnl, true)}
+              </span>
+            </div>
+            <div class="space-y-2">
+              ${items.map(renderTradeCard).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAnalytics() {
+      const total = state.trades.length;
+      const tp = state.trades.filter(t => t.outcome === 'TP').length;
+      const sl = state.trades.filter(t => t.outcome === 'SL').length;
+      const bep = state.trades.filter(t => t.outcome === 'BEP').length;
+      const totalPips = state.trades.reduce((s, t) => s + Number(t.pips), 0);
+      const avgPips = total > 0 ? totalPips / total : 0;
+
+      const grossWin = state.trades.filter(t => t.pnl > 0).reduce((s, t) => s + Number(t.pnl), 0);
+      const grossLoss = Math.abs(state.trades.filter(t => t.pnl < 0).reduce((s, t) => s + Number(t.pnl), 0));
+      const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : (grossWin > 0 ? '∞' : '0.00');
+
+      document.getElementById('statTotalEntries').textContent = total;
+      document.getElementById('statOutcomeRatio').textContent = `${tp} TP • ${sl} SL • ${bep} BEP`;
+      document.getElementById('statAvgPips').textContent = `${avgPips > 0 ? '+' : ''}${avgPips.toFixed(1)}`;
+      document.getElementById('statProfitFactor').textContent = `Profit Factor: ${pf}`;
+
+      // Equity Chart
+      const sorted = [...state.trades].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      let running = Number(state.profile.initialBalance) || 0;
+      const labels = ['Awal'];
+      const dataPoints = [running];
+      sorted.forEach(t => {
+        running += Number(t.pnl);
+        labels.push(`${t.date.slice(5)} ${t.pair}`);
+        dataPoints.push(Number(running.toFixed(2)));
+      });
+
+      const ctx = document.getElementById('equityChart').getContext('2d');
+      if (equityChartInstance) equityChartInstance.destroy();
+      equityChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Ekuitas ($)',
+            data: dataPoints,
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.14)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.32,
+            pointRadius: 3,
+            pointBackgroundColor: '#38bdf8'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#64748b', maxTicksLimit: 5, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+          }
+        }
+      });
+
+      // Pair Breakdown
+      const pairMap = {};
+      state.trades.forEach(t => {
+        if (!pairMap[t.pair]) pairMap[t.pair] = { count: 0, pips: 0, pnl: 0, tp: 0 };
+        pairMap[t.pair].count += 1;
+        pairMap[t.pair].pips += Number(t.pips);
+        pairMap[t.pair].pnl += Number(t.pnl);
+        if (t.outcome === 'TP') pairMap[t.pair].tp += 1;
+      });
+      const pairHtml = Object.entries(pairMap).map(([pair, d]) => `
+        <div class="flex items-center justify-between bg-navy-950/60 border border-white/5 rounded-xl px-3 py-2.5">
+          <div>
+            <p class="text-xs font-bold text-white">${pair}</p>
+            <p class="text-[10px] text-slate-400">${d.count} Entry • ${d.tp} TP • ${formatPips(d.pips)}</p>
+          </div>
+          <span class="text-xs font-bold ${d.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+            ${state.hideBalance ? '••••' : formatMoney(d.pnl, true)}
+          </span>
+        </div>
+      `).join('');
+      document.getElementById('pairBreakdownList').innerHTML = pairHtml || '<p class="text-xs text-slate-500">Belum ada data pair.</p>';
+    }
+
+    function renderAll() {
+      renderHome();
+      renderCalendar();
+      renderMutasiList();
+      if (state.activeTab === 'grafik') renderAnalytics();
+      lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['home', 'mutasi', 'grafik', 'settings'].forEach(id => {
+        document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-sky-400', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+      if (tab === 'grafik') renderAnalytics();
+      lucide.createIcons();
+    }
+
+    function setOutcomeUI(outcome) {
+      document.getElementById('inputOutcome').value = outcome;
+      document.querySelectorAll('.outcome-btn').forEach(btn => {
+        const val = btn.dataset.outcome;
+        const active = val === outcome;
+        if (!active) {
+          btn.className = 'outcome-btn py-2 rounded-xl text-xs font-bold border border-white/10 bg-navy-950 text-slate-400';
+        } else if (val === 'TP') {
+          btn.className = 'outcome-btn py-2 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-500/20 text-emerald-300';
+        } else if (val === 'SL') {
+          btn.className = 'outcome-btn py-2 rounded-xl text-xs font-bold border border-rose-500/40 bg-rose-500/20 text-rose-300';
+        } else {
+          btn.className = 'outcome-btn py-2 rounded-xl text-xs font-bold border border-amber-500/40 bg-amber-500/20 text-amber-300';
+        }
+      });
+      if (outcome === 'BEP') {
+        document.getElementById('inputPips').value = '0';
+        document.getElementById('inputPnl').value = '0';
+      }
+    }
+
+    function autoCalculatePips() {
+      const pair = document.getElementById('inputPair').value.toUpperCase();
+      const dir = document.getElementById('inputDirection').value;
+      const entry = parseFloat(document.getElementById('inputEntryPrice').value);
+      const close = parseFloat(document.getElementById('inputClosePrice').value);
+      if (isNaN(entry) || isNaN(close)) return;
+
+      let diff = dir === 'BUY' ? (close - entry) : (entry - close);
+      let multiplier = 10000;
+      if (pair.includes('XAU') || pair.includes('GOLD')) multiplier = 10;
+      else if (pair.includes('JPY')) multiplier = 100;
+      else if (pair.includes('BTC') || pair.includes('ETH')) multiplier = 1;
+
+      const pips = diff * multiplier;
+      document.getElementById('inputPips').value = pips.toFixed(1);
+    }
+
+    function openTradeModal(tradeId = null) {
+      const modal = document.getElementById('tradeModal');
+      const delBtn = document.getElementById('deleteTradeBtn');
+      if (tradeId) {
+        const t = state.trades.find(x => x.id === tradeId);
+        if (!t) return;
+        document.getElementById('modalTitle').textContent = 'Edit Entry';
+        document.getElementById('editTradeId').value = t.id;
+        document.getElementById('inputDate').value = t.date;
+        document.getElementById('inputTime').value = t.time;
+        document.getElementById('inputPair').value = t.pair;
+        document.getElementById('inputDirection').value = t.direction;
+        document.getElementById('inputLot').value = t.lot;
+        document.getElementById('inputPips').value = t.pips;
+        document.getElementById('inputPnl').value = t.pnl;
+        document.getElementById('inputNotes').value = t.notes || '';
+        document.getElementById('inputEntryPrice').value = '';
+        document.getElementById('inputClosePrice').value = '';
+        setOutcomeUI(t.outcome);
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('modalTitle').textContent = 'Catat Entry Baru';
+        document.getElementById('editTradeId').value = '';
+        document.getElementById('inputDate').value = getTodayISO();
+        const now = new Date();
+        document.getElementById('inputTime').value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        document.getElementById('inputPair').value = 'XAUUSD';
+        document.getElementById('inputDirection').value = 'BUY';
+        document.getElementById('inputLot').value = '0.10';
+        document.getElementById('inputPips').value = '';
+        document.getElementById('inputPnl').value = '';
+        document.getElementById('inputNotes').value = '';
+        document.getElementById('inputEntryPrice').value = '';
+        document.getElementById('inputClosePrice').value = '';
+        setOutcomeUI('TP');
+        delBtn.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('quickAddBtn').addEventListener('click', () => openTradeModal());
+    document.getElementById('navCenterAddBtn').addEventListener('click', () => openTradeModal());
+    document.getElementById('quickAnalyticsBtn').addEventListener('click', () => switchTab('grafik'));
+    document.getElementById('quickCalendarBtn').addEventListener('click', () => switchTab('mutasi'));
+    document.getElementById('seeAllMutasiBtn').addEventListener('click', () => switchTab('mutasi'));
+    document.getElementById('syncStatusBtn').addEventListener('click', () => switchTab('settings'));
+    document.getElementById('quickSyncBtn').addEventListener('click', () => {
+      const cfg = getGhConfig();
+      if (cfg.owner && cfg.repo && cfg.token) pushToGitHub();
+      else switchTab('settings');
+    });
+
+    document.getElementById('toggleHideBalance').addEventListener('click', () => {
+      state.hideBalance = !state.hideBalance;
+      renderAll();
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      document.getElementById('tradeModal').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.outcome-btn').forEach(btn => {
+      btn.addEventListener('click', () => setOutcomeUI(btn.dataset.outcome));
+    });
+
+    ['inputEntryPrice', 'inputClosePrice', 'inputPair', 'inputDirection'].forEach(id => {
+      document.getElementById(id).addEventListener('input', autoCalculatePips);
+    });
+
+    document.getElementById('tradeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editTradeId').value;
+      const outcome = document.getElementById('inputOutcome').value;
+      let pips = parseFloat(document.getElementById('inputPips').value) || 0;
+      let pnl = parseFloat(document.getElementById('inputPnl').value) || 0;
+      if (outcome === 'SL') {
+        pips = -Math.abs(pips);
+        pnl = -Math.abs(pnl);
+      } else if (outcome === 'TP') {
+        pips = Math.abs(pips);
+        pnl = Math.abs(pnl);
+      }
+
+      const item = {
+        id: editId || 't_' + Date.now(),
+        date: document.getElementById('inputDate').value,
+        time: document.getElementById('inputTime').value,
+        pair: document.getElementById('inputPair').value.trim().toUpperCase(),
+        direction: document.getElementById('inputDirection').value,
+        lot: parseFloat(document.getElementById('inputLot').value) || 0.01,
+        outcome,
+        pips,
+        pnl,
+        notes: document.getElementById('inputNotes').value.trim()
+      };
+
+      if (editId) {
+        const idx = state.trades.findIndex(x => x.id === editId);
+        if (idx >= 0) state.trades[idx] = item;
+      } else {
+        state.trades.push(item);
+      }
+      saveState();
+      document.getElementById('tradeModal').classList.add('hidden');
+      renderAll();
+      showToast(editId ? 'Entry diperbarui' : 'Entry berhasil dicatat');
+      const cfg = getGhConfig();
+      if (cfg.owner && cfg.repo && cfg.token) pushToGitHub(true);
+    });
+
+    document.getElementById('deleteTradeBtn').addEventListener('click', () => {
+      const editId = document.getElementById('editTradeId').value;
+      state.trades = state.trades.filter(x => x.id !== editId);
+      saveState();
+      document.getElementById('tradeModal').classList.add('hidden');
+      renderAll();
+      showToast('Entry dihapus');
+      const cfg = getGhConfig();
+      if (cfg.owner && cfg.repo && cfg.token) pushToGitHub(true);
+    });
+
+    // Delegate click on trade items & calendar days
+    document.addEventListener('click', (e) => {
+      const tradeEl = e.target.closest('.trade-item');
+      if (tradeEl) {
+        openTradeModal(tradeEl.dataset.tradeId);
+        return;
+      }
+      const calBtn = e.target.closest('.cal-day-btn');
+      if (calBtn) {
+        const d = calBtn.dataset.calDate;
+        state.selectedDate = state.selectedDate === d ? null : d;
+        renderCalendar();
+        renderMutasiList();
+        lucide.createIcons();
+      }
+    });
+
+    document.querySelectorAll('.status-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.statusFilter = btn.dataset.statusFilter;
+        document.querySelectorAll('.status-filter-btn').forEach(b => {
+          const active = b.dataset.statusFilter === state.statusFilter;
+          b.className = `status-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold ${active ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-300'}`;
+        });
+        renderMutasiList();
+        lucide.createIcons();
+      });
+    });
+
+    document.getElementById('clearDateFilterBtn').addEventListener('click', () => {
+      state.selectedDate = null;
+      renderCalendar();
+      renderMutasiList();
+      lucide.createIcons();
+    });
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      state.calMonth -= 1;
+      if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; }
+      renderCalendar();
+      lucide.createIcons();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      state.calMonth += 1;
+      if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; }
+      renderCalendar();
+      lucide.createIcons();
+    });
+
+    document.getElementById('saveProfileBtn').addEventListener('click', () => {
+      state.profile.traderName = document.getElementById('settingTraderName').value.trim() || 'Trader';
+      state.profile.initialBalance = parseFloat(document.getElementById('settingInitialBalance').value) || 0;
+      saveState();
+      renderAll();
+      showToast('Profil & modal awal disimpan');
+    });
+
+    function saveGhConfigFromUI() {
+      const cfg = {
+        owner: document.getElementById('ghOwner').value.trim(),
+        repo: document.getElementById('ghRepo').value.trim(),
+        path: document.getElementById('ghPath').value.trim() || 'data/trades.json',
+        branch: document.getElementById('ghBranch').value.trim() || 'main',
+        token: document.getElementById('ghToken').value.trim()
+      };
+      safeSave(GH_CONFIG_KEY, cfg);
+      updateSyncBadge();
+      return cfg;
+    }
+
+    document.getElementById('ghPushBtn').addEventListener('click', () => {
+      saveGhConfigFromUI();
+      pushToGitHub();
+    });
+
+    document.getElementById('ghPullBtn').addEventListener('click', () => {
+      saveGhConfigFromUI();
+      pullFromGitHub();
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ profile: state.profile, trades: state.trades }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `jurnal-trading-${getTodayISO()}.json`;
+      a.click();
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.trades)) {
+            state.trades = parsed.trades;
+            if (parsed.profile) state.profile = parsed.profile;
+            saveState();
+            loadGhSettingsUI();
+            renderAll();
+            showToast('Data JSON berhasil diimpor');
+          }
+        } catch (err) {
+          showToast('File JSON tidak valid');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      state.profile = JSON.parse(JSON.stringify(DEMO_DATA.profile));
+      state.trades = JSON.parse(JSON.stringify(DEMO_DATA.trades));
+      saveState();
+      loadGhSettingsUI();
+      renderAll();
+      showToast('Data contoh dimuat ulang');
+    });
+
+    initData();
+    renderAll();
+  </script>
+</body>
+</html>
