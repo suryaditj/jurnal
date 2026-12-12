@@ -244,6 +244,19 @@
         </div>
 
         <div class="glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Performa per Sesi (WIB)</h2>
+            <span class="text-[10px] text-slate-400">Otomatis dari jam entry</span>
+          </div>
+          <div id="sessionBreakdownList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">Performa per Setup</h2>
+          <div id="setupBreakdownList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 space-y-3">
           <h2 class="text-sm font-bold text-white">Performa per Pair</h2>
           <div id="pairBreakdownList" class="space-y-2.5"></div>
         </div>
@@ -444,9 +457,33 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Sesi Market</label>
+              <select id="inputSession" class="w-full bg-navy-950 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white">
+                <option value="AUTO">Otomatis (Jam WIB)</option>
+                <option value="Asia">Asia (06-14 WIB)</option>
+                <option value="London">London (14-20 WIB)</option>
+                <option value="New York">New York (20-06 WIB)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Tag Setup</label>
+              <input id="inputSetup" type="text" placeholder="Misal: SMC, Breakout" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-setup-chip="SMC / OB" class="setup-chip-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-slate-800 hover:bg-sky-500/20 text-slate-300 border border-white/10">SMC / OB</button>
+            <button type="button" data-setup-chip="Breakout" class="setup-chip-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-slate-800 hover:bg-sky-500/20 text-slate-300 border border-white/10">Breakout</button>
+            <button type="button" data-setup-chip="Supply/Demand" class="setup-chip-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-slate-800 hover:bg-sky-500/20 text-slate-300 border border-white/10">Supply/Demand</button>
+            <button type="button" data-setup-chip="Scalping" class="setup-chip-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-slate-800 hover:bg-sky-500/20 text-slate-300 border border-white/10">Scalping</button>
+            <button type="button" data-setup-chip="News" class="setup-chip-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-slate-800 hover:bg-sky-500/20 text-slate-300 border border-white/10">News</button>
+          </div>
+
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Catatan / Setup</label>
-            <input id="inputNotes" type="text" placeholder="Misal: Breakout M15 + Konfirmasi Candle" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+            <label class="block text-[11px] text-slate-400 mb-1">Catatan Tambahan</label>
+            <input id="inputNotes" type="text" placeholder="Misal: Konfirmasi engulfing M15" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
           </div>
 
           <div class="flex gap-2 pt-2">
@@ -689,6 +726,14 @@
       }
     }
 
+    function detectSession(timeStr, savedSession) {
+      if (savedSession && savedSession !== 'AUTO') return savedSession;
+      const hour = parseInt((timeStr || '00:00').split(':')[0], 10);
+      if (hour >= 6 && hour < 14) return 'Asia';
+      if (hour >= 14 && hour < 20) return 'London';
+      return 'New York';
+    }
+
     function renderTradeCard(t) {
       const outcomeStyles = {
         TP: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
@@ -698,6 +743,8 @@
       const pnlColor = t.pnl > 0 ? 'text-emerald-400' : t.pnl < 0 ? 'text-rose-400' : 'text-amber-300';
       const pairShort = t.pair.slice(0, 3);
       const dirColor = t.direction === 'BUY' ? 'text-emerald-400' : 'text-rose-400';
+      const sessionName = detectSession(t.time, t.session);
+      const setupBadge = t.setup ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/20">${t.setup}</span>` : '';
 
       return `
         <div data-trade-id="${t.id}" class="trade-item glass-card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer hover:border-sky-500/30 active:scale-[0.99] transition">
@@ -706,13 +753,14 @@
               ${pairShort}
             </div>
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-bold text-white">${t.pair}</span>
                 <span class="text-[10px] font-bold ${dirColor}">${t.direction}</span>
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${outcomeStyles[t.outcome]}">${t.outcome}</span>
+                ${setupBadge}
               </div>
               <p class="text-[11px] text-slate-400 truncate mt-0.5">
-                ${t.time} WIB • ${Number(t.lot).toFixed(2)} Lot${t.notes ? ' • ' + t.notes : ''}
+                ${t.time} WIB • ${sessionName} • ${Number(t.lot).toFixed(2)} Lot${t.notes ? ' • ' + t.notes : ''}
               </p>
             </div>
           </div>
@@ -931,6 +979,81 @@
         }
       });
 
+      // Session Breakdown
+      const sessionOrder = ['Asia', 'London', 'New York'];
+      const sessMap = {
+        Asia: { count: 0, tp: 0, sl: 0, bep: 0, pips: 0, pnl: 0 },
+        London: { count: 0, tp: 0, sl: 0, bep: 0, pips: 0, pnl: 0 },
+        'New York': { count: 0, tp: 0, sl: 0, bep: 0, pips: 0, pnl: 0 }
+      };
+      state.trades.forEach(t => {
+        const s = detectSession(t.time, t.session);
+        if (!sessMap[s]) sessMap[s] = { count: 0, tp: 0, sl: 0, bep: 0, pips: 0, pnl: 0 };
+        sessMap[s].count += 1;
+        sessMap[s].pips += Number(t.pips);
+        sessMap[s].pnl += Number(t.pnl);
+        if (t.outcome === 'TP') sessMap[s].tp += 1;
+        else if (t.outcome === 'SL') sessMap[s].sl += 1;
+        else sessMap[s].bep += 1;
+      });
+      let bestSession = null;
+      let bestPnl = -Infinity;
+      sessionOrder.forEach(s => {
+        if (sessMap[s].count > 0 && sessMap[s].pnl > bestPnl) {
+          bestPnl = sessMap[s].pnl;
+          bestSession = s;
+        }
+      });
+      document.getElementById('sessionBreakdownList').innerHTML = sessionOrder.map(s => {
+        const d = sessMap[s];
+        const denomS = d.tp + d.sl;
+        const wr = denomS > 0 ? ((d.tp / denomS) * 100).toFixed(0) : 0;
+        const bestBadge = (s === bestSession && d.pnl > 0)
+          ? '<span class="ml-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Terbaik</span>'
+          : '';
+        return `
+          <div class="flex items-center justify-between bg-navy-950/60 border border-white/5 rounded-xl px-3 py-2.5">
+            <div>
+              <p class="text-xs font-bold text-white flex items-center">${s}${bestBadge}</p>
+              <p class="text-[10px] text-slate-400">${d.count} Entry • WR ${wr}% (${d.tp} TP / ${d.sl} SL) • ${formatPips(d.pips)}</p>
+            </div>
+            <span class="text-xs font-bold ${d.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+              ${state.hideBalance ? '••••' : formatMoney(d.pnl, true)}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      // Setup Breakdown
+      const setupMap = {};
+      state.trades.forEach(t => {
+        const key = (t.setup || '').trim() || 'Tanpa Tag Setup';
+        if (!setupMap[key]) setupMap[key] = { count: 0, tp: 0, sl: 0, pips: 0, pnl: 0 };
+        setupMap[key].count += 1;
+        setupMap[key].pips += Number(t.pips);
+        setupMap[key].pnl += Number(t.pnl);
+        if (t.outcome === 'TP') setupMap[key].tp += 1;
+        else if (t.outcome === 'SL') setupMap[key].sl += 1;
+      });
+      const setupHtml = Object.entries(setupMap)
+        .sort((a, b) => b[1].pnl - a[1].pnl)
+        .map(([name, d]) => {
+          const denomSt = d.tp + d.sl;
+          const wr = denomSt > 0 ? ((d.tp / denomSt) * 100).toFixed(0) : 0;
+          return `
+            <div class="flex items-center justify-between bg-navy-950/60 border border-white/5 rounded-xl px-3 py-2.5">
+              <div>
+                <p class="text-xs font-bold text-white">${name}</p>
+                <p class="text-[10px] text-slate-400">${d.count} Entry • WR ${wr}% • ${formatPips(d.pips)}</p>
+              </div>
+              <span class="text-xs font-bold ${d.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                ${state.hideBalance ? '••••' : formatMoney(d.pnl, true)}
+              </span>
+            </div>
+          `;
+        }).join('');
+      document.getElementById('setupBreakdownList').innerHTML = setupHtml || '<p class="text-xs text-slate-500">Belum ada data setup.</p>';
+
       // Pair Breakdown
       const pairMap = {};
       state.trades.forEach(t => {
@@ -1029,6 +1152,8 @@
         document.getElementById('inputLot').value = t.lot;
         document.getElementById('inputPips').value = t.pips;
         document.getElementById('inputPnl').value = t.pnl;
+        document.getElementById('inputSession').value = t.session || 'AUTO';
+        document.getElementById('inputSetup').value = t.setup || '';
         document.getElementById('inputNotes').value = t.notes || '';
         document.getElementById('inputEntryPrice').value = '';
         document.getElementById('inputClosePrice').value = '';
@@ -1045,6 +1170,8 @@
         document.getElementById('inputLot').value = '0.10';
         document.getElementById('inputPips').value = '';
         document.getElementById('inputPnl').value = '';
+        document.getElementById('inputSession').value = 'AUTO';
+        document.getElementById('inputSetup').value = '';
         document.getElementById('inputNotes').value = '';
         document.getElementById('inputEntryPrice').value = '';
         document.getElementById('inputClosePrice').value = '';
@@ -1083,6 +1210,12 @@
       btn.addEventListener('click', () => setOutcomeUI(btn.dataset.outcome));
     });
 
+    document.querySelectorAll('.setup-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('inputSetup').value = btn.dataset.setupChip;
+      });
+    });
+
     ['inputEntryPrice', 'inputClosePrice', 'inputPair', 'inputDirection'].forEach(id => {
       document.getElementById(id).addEventListener('input', autoCalculatePips);
     });
@@ -1111,6 +1244,8 @@
         outcome,
         pips,
         pnl,
+        session: document.getElementById('inputSession').value,
+        setup: document.getElementById('inputSetup').value.trim(),
         notes: document.getElementById('inputNotes').value.trim()
       };
 
