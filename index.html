@@ -328,9 +328,14 @@
               <input id="importJsonInput" type="file" accept=".json" class="hidden" />
             </label>
           </div>
-          <button id="resetDemoBtn" type="button" class="w-full py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium border border-rose-500/20">
-            Muat Ulang Data Contoh
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="resetDemoBtn" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-white/10">
+              Muat Ulang Data Contoh
+            </button>
+            <button id="clearAllDataBtn" type="button" class="py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-semibold border border-rose-500/30">
+              Kosongkan ke 0
+            </button>
+          </div>
         </div>
       </section>
     </main>
@@ -453,6 +458,24 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Modal Konfirmasi Kosongkan Data -->
+    <div id="confirmClearModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] bg-navy-900 border border-white/10 rounded-2xl p-5 space-y-4 shadow-2xl">
+        <div class="space-y-1">
+          <h3 class="text-sm font-bold text-white">Kosongkan Semua Data?</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">Semua catatan entry akan dihapus sehingga jurnal mulai dari 0 (dan ikut tersimpan ke GitHub jika aktif).</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="cancelClearBtn" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-white/10">
+            Batal
+          </button>
+          <button id="confirmClearBtn" type="button" class="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">
+            Ya, Kosongkan
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1234,6 +1257,24 @@
       loadGhSettingsUI();
       renderAll();
       showToast('Data contoh dimuat ulang');
+    });
+
+    document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+      document.getElementById('confirmClearModal').classList.remove('hidden');
+    });
+
+    document.getElementById('cancelClearBtn').addEventListener('click', () => {
+      document.getElementById('confirmClearModal').classList.add('hidden');
+    });
+
+    document.getElementById('confirmClearBtn').addEventListener('click', () => {
+      state.trades = [];
+      saveState();
+      document.getElementById('confirmClearModal').classList.add('hidden');
+      renderAll();
+      showToast('Semua entry dikosongkan (mulai dari 0)');
+      const cfg = getGhConfig();
+      if (cfg.owner && cfg.repo && cfg.token) pushToGitHub(true);
     });
 
     initData();
