@@ -747,7 +747,7 @@
       }
     }
 
-    async function pushToGitHub(silent = false) {
+    async function pushToGitHub(silent = false, retried = false) {
       const cfg = getGhConfig();
       if (!cfg.owner || !cfg.repo || !cfg.token) {
         if (!silent) showToast('Isi pengaturan repo private GitHub dulu');
@@ -762,7 +762,7 @@
       };
       try {
         let sha = null;
-        const getRes = await fetch(`${url}?ref=${encodeURIComponent(cfg.branch || 'main')}`, { headers });
+        const getRes = await fetch(`${url}?ref=${encodeURIComponent(cfg.branch || 'main')}&_=${Date.now()}`, { headers, cache: 'no-store' });
         if (getRes.ok) {
           const existing = await getRes.json();
           sha = existing.sha;
@@ -777,6 +777,9 @@
         };
         if (sha) body.sha = sha;
         const putRes = await fetch(url, { method: 'PUT', headers, body: JSON.stringify(body) });
+        if (putRes.status === 409 && !retried) {
+          return pushToGitHub(silent, true);
+        }
         if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
         updateSyncBadge();
         showToast('Tersimpan ke repo private GitHub!');
@@ -793,10 +796,11 @@
         return;
       }
       updateSyncBadge('syncing');
-      const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${encodeURIComponent(cfg.branch || 'main')}`;
+      const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${encodeURIComponent(cfg.branch || 'main')}&_=${Date.now()}`;
       try {
         const res = await fetch(url, {
-          headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+          headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' },
+          cache: 'no-store'
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
