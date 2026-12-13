@@ -274,10 +274,22 @@
               <label class="block text-xs text-slate-400 mb-1">Nama Trader</label>
               <input id="settingTraderName" type="text" placeholder="Trader" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
             </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs text-slate-400">Satuan Modal Awal</label>
+                <span id="initialPreviewIdr" class="text-[11px] font-semibold text-sky-400">≈ Rp 0</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 mb-2">
+                <button type="button" data-init-cur="USD" class="init-cur-btn py-1.5 rounded-xl text-xs font-bold border border-white/10 bg-navy-950 text-slate-400">USD</button>
+                <button type="button" data-init-cur="IDR" class="init-cur-btn py-1.5 rounded-xl text-xs font-bold border border-sky-500/40 bg-sky-500/20 text-sky-300">IDR</button>
+                <button type="button" data-init-cur="CENT" class="init-cur-btn py-1.5 rounded-xl text-xs font-bold border border-white/10 bg-navy-950 text-slate-400">Cent</button>
+              </div>
+              <input type="hidden" id="settingInitialCurrency" value="IDR" />
+            </div>
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-xs text-slate-400 mb-1">Modal Awal (IDR / Rp)</label>
-                <input id="settingInitialBalance" type="number" step="1000" placeholder="1000000" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+                <label id="initialBalanceLabel" class="block text-xs text-slate-400 mb-1">Modal Awal (IDR)</label>
+                <input id="settingInitialBalance" type="number" step="any" placeholder="1000000" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
               </div>
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Kurs 1 USD (Rp)</label>
@@ -604,6 +616,9 @@
     }
 
     function getInitialIdr() {
+      if (state.profile.initialBalanceRaw !== undefined) {
+        return toIdr(state.profile.initialBalanceRaw, state.profile.initialCurrency || 'IDR');
+      }
       if (state.profile.initialBalanceIdr !== undefined) return Number(state.profile.initialBalanceIdr) || 0;
       return 0;
     }
@@ -686,6 +701,7 @@
           if (infoEl) {
             infoEl.textContent = `Kurs live: Rp ${state.profile.usdRate.toLocaleString('id-ID')} (1 Cent = Rp ${(state.profile.usdRate / 100).toLocaleString('id-ID')})`;
           }
+          updateInitialPreview();
           renderAll();
           if (notify) showToast(`Kurs live diperbarui: 1 USD = Rp ${state.profile.usdRate.toLocaleString('id-ID')}`);
         }
@@ -706,8 +722,11 @@
       document.getElementById('ghBranch').value = cfg.branch || 'main';
       document.getElementById('ghToken').value = cfg.token || '';
       document.getElementById('settingTraderName').value = state.profile.traderName || 'Trader';
-      document.getElementById('settingInitialBalance').value = getInitialIdr();
+      const initCur = state.profile.initialCurrency || 'IDR';
+      const initRaw = state.profile.initialBalanceRaw !== undefined ? state.profile.initialBalanceRaw : getInitialIdr();
+      document.getElementById('settingInitialBalance').value = initRaw;
       document.getElementById('settingUsdRate').value = getUsdRate();
+      setInitialCurrencyUI(initCur);
     }
 
     function updateSyncBadge(status = null) {
@@ -1212,6 +1231,30 @@
       updatePnlPreview();
     }
 
+    function setInitialCurrencyUI(cur) {
+      document.getElementById('settingInitialCurrency').value = cur;
+      document.querySelectorAll('.init-cur-btn').forEach(btn => {
+        const active = btn.dataset.initCur === cur;
+        btn.className = active
+          ? 'init-cur-btn py-1.5 rounded-xl text-xs font-bold border border-sky-500/40 bg-sky-500/20 text-sky-300'
+          : 'init-cur-btn py-1.5 rounded-xl text-xs font-bold border border-white/10 bg-navy-950 text-slate-400';
+      });
+      const labelMap = { USD: 'Modal Awal (USD)', IDR: 'Modal Awal (IDR)', CENT: 'Modal Awal (Cent)' };
+      document.getElementById('initialBalanceLabel').textContent = labelMap[cur] || 'Modal Awal';
+      updateInitialPreview();
+    }
+
+    function updateInitialPreview() {
+      const cur = document.getElementById('settingInitialCurrency').value || 'IDR';
+      const raw = parseFloat(document.getElementById('settingInitialBalance').value) || 0;
+      const rate = parseFloat(document.getElementById('settingUsdRate').value) || getUsdRate();
+      let idr = raw;
+      if (cur === 'USD') idr = raw * rate;
+      else if (cur === 'CENT') idr = raw * (rate / 100);
+      const el = document.getElementById('initialPreviewIdr');
+      if (el) el.textContent = `≈ ${formatMoney(idr, false)}`;
+    }
+
     function updatePnlPreview() {
       const cur = document.getElementById('inputCurrency').value;
       const raw = parseFloat(document.getElementById('inputPnl').value) || 0;
@@ -1448,10 +1491,21 @@
       fetchLiveUsdRate(true);
     });
 
+    document.querySelectorAll('.init-cur-btn').forEach(btn => {
+      btn.addEventListener('click', () => setInitialCurrencyUI(btn.dataset.initCur));
+    });
+    document.getElementById('settingInitialBalance').addEventListener('input', updateInitialPreview);
+    document.getElementById('settingUsdRate').addEventListener('input', updateInitialPreview);
+
     document.getElementById('saveProfileBtn').addEventListener('click', () => {
+      const initCur = document.getElementById('settingInitialCurrency').value || 'IDR';
+      const initRaw = parseFloat(document.getElementById('settingInitialBalance').value) || 0;
+      const rate = parseFloat(document.getElementById('settingUsdRate').value) || 16000;
       state.profile.traderName = document.getElementById('settingTraderName').value.trim() || 'Trader';
-      state.profile.initialBalanceIdr = parseFloat(document.getElementById('settingInitialBalance').value) || 0;
-      state.profile.usdRate = parseFloat(document.getElementById('settingUsdRate').value) || 16000;
+      state.profile.initialCurrency = initCur;
+      state.profile.initialBalanceRaw = initRaw;
+      state.profile.usdRate = rate;
+      state.profile.initialBalanceIdr = toIdr(initRaw, initCur);
       saveState();
       renderAll();
       showToast('Profil & modal awal disimpan');
